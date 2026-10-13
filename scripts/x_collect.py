@@ -25,13 +25,6 @@ MODEL = os.environ.get("XAI_MODEL", "grok-4.7")
 KST = timezone(timedelta(hours=9))
 MAX_RANGE = timedelta(days=7)  # 오래 못 돌았어도 비용이 폭주하지 않게
 
-OFFICIAL_HANDLES = [  # allowed_x_handles 최대 20개
-    "OpenAI", "AnthropicAI", "claudeai", "GoogleDeepMind", "GoogleAI",
-    "xai", "AIatMeta", "MistralAI", "Alibaba_Qwen", "deepseek_ai",
-    "nvidia", "huggingface", "perplexity_ai", "cursor_ai", "github",
-    "sama", "OfficialLoganK", "karpathy", "demishassabis", "bcherny",
-]
-
 POST_SCHEMA_HINT = """각 항목은 다음 키를 가진 JSON 객체:
 {"url": "게시물 URL(https://x.com/계정/status/ID)", "handle": "@ 없는 계정명",
  "posted_at": "ISO 시각", "text": "원문 요지(영어 그대로, 300자 이내)",
@@ -43,25 +36,21 @@ POST_SCHEMA_HINT = """각 항목은 다음 키를 가진 JSON 객체:
 
 
 def build_queries(since_iso: str, until_iso: str, n: int) -> list[dict]:
+    # 공식 계정 전용 쿼리는 뺐다: 테스트에서 검색을 아예 하지 않았고, 공식 발표는 루틴이 블로그에서 직접 취재한다.
     window = f"{since_iso}부터 {until_iso}까지 올라온"
     return [
         {
             "name": "viral",
             "prompt": (
-                f"{window} X 게시물 중 AI 관련으로 가장 화제가 된 것 {n}개를 찾아줘. "
+                f"x_search로 {window} X 게시물 중 AI 관련으로 가장 화제가 된 것 {n}개를 찾아줘. "
+                "검색은 꼭 필요한 만큼만 하고, 비슷한 검색을 반복하지 마. "
                 "새 모델·기능 출시, 모델 루머, 인상적인 데모(영상·3D·코딩 결과물), 새 오픈소스 도구, "
-                "업계 인물의 주목받는 발언을 우선해. 단순 밈, 광고, 투자 소식, 중복 리포스트는 제외. "
-                "조회수·좋아요가 높은 순으로 정렬.\n\n" + POST_SCHEMA_HINT
+                "AI 기업 공식 계정의 발표, 업계 인물의 주목받는 발언을 우선해. "
+                "단순 밈, 광고, 투자 소식, 중복 리포스트는 제외. 조회수·좋아요가 높은 순으로 정렬.\n\n"
+                + POST_SCHEMA_HINT
             ),
-            "tool": {"type": "x_search", "enable_image_understanding": True},
-        },
-        {
-            "name": "official",
-            "prompt": (
-                f"이 계정들이 {window} 게시물 중 발표·출시·업데이트·중요한 발언만 골라줘. "
-                f"일상적인 리트윗, 홍보성 반복 게시물은 제외. 최대 {n}개.\n\n" + POST_SCHEMA_HINT
-            ),
-            "tool": {"type": "x_search", "allowed_x_handles": OFFICIAL_HANDLES},
+            # 이미지 분석은 끈다(이미지 토큰 비용). 미디어 URL은 그대로 받는다.
+            "tool": {"type": "x_search"},
         },
     ]
 
@@ -107,7 +96,7 @@ def call_xai(api_key, prompt: str, tool: dict) -> dict:
         "model": MODEL,
         "input": [{"role": "user", "content": prompt}],
         "tools": [tool],
-        "max_turns": 3,  # 검색 라운드 제한 = 비용 상한
+        "max_turns": 2,  # 검색 라운드 제한 = 비용 상한 (한 라운드에 여러 검색이 동시에 돌 수 있음)
     }
     last = None
     for attempt in range(2):  # 502/504·연결 끊김은 한 번 재시도
@@ -179,7 +168,7 @@ def main() -> int:
     to_date = (until + timedelta(days=1)).strftime("%Y-%m-%d")
     since_kst = since.astimezone(KST).isoformat(timespec="minutes")
     until_kst = until.astimezone(KST).isoformat(timespec="minutes")
-    n = 15 if until - since <= timedelta(days=1, hours=6) else 25
+    n = 12 if until - since <= timedelta(days=1, hours=6) else 20
 
     result = {"model": MODEL, "since": since_kst, "until": until_kst, "queries": []}
     api_key = os.environ.get("XAI_API_KEY")  # 없으면 네트워크 시크릿에 맡긴다
