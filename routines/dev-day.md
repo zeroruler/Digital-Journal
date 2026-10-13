@@ -10,34 +10,25 @@ zero_ruler를 위한 "Dev_Day" AI 소식 노트를 만들어 GitHub 저장소 `z
 4. `_index/vault-notes.txt` 와 `99_Wiki/` 파일 목록을 읽는다. 사용자 vault에 이미 있는 노트 이름이다. `이름 <- aliases: A, B` 줄의 A, B는 같은 페이지의 다른 이름이다.
 5. 위 단계 중 무엇을 읽지 못해도 중단하지 않는다.
 
-## 1. X 수집 (Grok)
+## 1. 취재
 
-`python3 scripts/x_collect.py --since <since> --out _raw/x.json` 을 실행한다. xAI API 키는 이 환경의 네트워크 시크릿으로 프록시가 붙여주므로 키를 따로 찾거나 출력하지 않는다.
-
-- `_raw/x.json` 의 `queries[].posts` 가 Grok이 X Search로 찾은 게시물이다(url, handle, posted_at, summary_ko, metrics, media, links). `posted_at` 이 since 이전인 것은 버린다.
-- `posts` 가 null이고 `raw_text` 가 있으면 그 텍스트에서 게시물 정보를 직접 읽는다.
-- `error` 가 있거나 게시물이 0개면 X 없이 2단계 웹 취재만으로 진행한다. 멈추지 않는다. 오류 내용은 마지막 보고에 그대로 남긴다.
-- `_raw/` 는 `.gitignore` 에 있다. 절대 커밋하지 않는다.
-
-## 2. 웹 취재
-
-1단계 X 게시물을 후보로 삼고, WebSearch로 훑은 뒤 WebFetch로 원문을 열어 보강·검증한다. 아래 네 갈래를 모두 확인한다.
+WebSearch로 훑은 뒤 WebFetch로 원문을 열어 확인한다. 아래 네 갈래를 모두 확인한다.
 
 1. 공식 발표: OpenAI, Anthropic, Google DeepMind, Meta AI, xAI, Mistral, Alibaba Qwen, DeepSeek, Microsoft, NVIDIA 블로그·뉴스룸
 2. 개발자 생태계(반드시 포함): GitHub Trending에서 구간 중 뜬 AI·에이전트·개발 도구 오픈소스, Hugging Face 신규 모델, Hacker News 상위 AI 글. 새 오픈소스 도구는 저장소 README를 열어 무엇을 하는지, 성능 수치, 설치·사용 예를 확인한다. 노트에 오픈소스 도구 소식이 최소 2개는 들어가게 한다.
 3. 테크 매체: The Verge, TechCrunch, The Information, 9to5Mac 등 AI 섹션
-4. 화제가 된 사례·발언: 1단계 X 게시물(바이럴 데모, 업계 인물 발언, 인터뷰 영상)
+4. 화제가 된 사례·발언: X(트위터)에서 바이럴된 데모, 업계 인물 발언, 인터뷰 영상. X는 직접 열리지 않을 수 있으니 이를 다룬 기사·커뮤니티 글·검색 결과로 찾고, 원 게시물 URL(`x.com/계정/status/ID`)이 확인되면 함께 기록한다.
 
 선별: 새 모델·기능 출시, 루머(확인 여부 명시), 눈에 띄는 오픈소스 도구, 실사용 사례·데모, 업계 인물의 의미 있는 발언. 단순 투자 소식·광고성 보도자료는 제외. 직전 Dev_Day 노트 1~2개를 읽어 이미 다룬 소식은 새 진전이 없으면 뺀다.
 
 검증:
-- X 게시물의 `summary_ko` 는 Grok 요약이라 그대로 믿지 않는다. 수치·주장은 게시물에 걸린 링크(GitHub, 블로그, 논문)나 웹 검색으로 확인하고, 확인되지 않으면 "~라고 주장했습니다" / "아직 공식 확인은 없지만"으로 쓴다.
-- 같은 소식이 X와 웹에 모두 있으면 한 섹션으로 합친다.
+- 수치·주장은 원문(공식 블로그, GitHub, 논문)으로 확인하고, 확인되지 않으면 "~라고 주장했습니다" / "아직 공식 확인은 없지만"으로 쓴다.
+- 같은 소식이 여러 매체에 나오면 한 섹션으로 합친다.
 - 확인하지 않은 내용과 출처 URL을 지어내지 않는다.
 
 분량: 구간이 하루 안팎이면 8~12개, 며칠이면 12~20개. 가장 큰 소식이 맨 위.
 
-## 3. 문체
+## 2. 문체
 
 - 한 소식 = 한 섹션. 본문 첫 문장이 곧 헤드라인: "~가 공개됐습니다", "~라는 주장이 나왔습니다", "~로 진단했습니다".
 - 문단은 1~2문장, 섹션당 3~5문단, 문단 사이 빈 줄.
@@ -46,19 +37,19 @@ zero_ruler를 위한 "Dev_Day" AI 소식 노트를 만들어 GitHub 저장소 `z
 - "예를 들어 Claude Code나 Codex에 ~를 요청할 수 있습니다"처럼 실제 쓰임을 한 문장으로 보여준다.
 - 정말 큰 소식만 제목 앞에 🚨. 여러 사례를 묶는 주제는 "화제가 된 사례 N가지"로 하고 본문에 `1/`, `2/` … 번호를 달아 사례별로 쓴다. 그 밖의 이모지는 쓰지 않는다.
 
-## 4. 미디어
+## 3. 미디어
 
 각 섹션 본문 바로 아래 관련 이미지나 영상을 하나 이상 붙인다.
-- X 게시물(데모 영상 등): `![](https://x.com/계정/status/ID)` — Obsidian이 트윗 임베드로 렌더링한다. `_raw/x.json` 의 `url` 을 그대로 쓴다. 영상·데모 소식은 이 방식을 우선한다.
+- X 게시물(데모 영상 등): `![](https://x.com/계정/status/ID)` — Obsidian이 트윗 임베드로 렌더링한다. 취재 중 실제로 확인한 게시물 URL만 쓴다. 영상·데모 소식은 이 방식을 우선한다.
 - YouTube: `![](https://www.youtube.com/watch?v=...)`
 - 이미지: 원문 기사·공식 블로그·GitHub README의 대표 이미지(og:image) URL을 `![](URL)` 로 임베드.
 - 찾지 못하면 억지로 넣지 않는다.
 
-## 5. 위키 링크
+## 4. 위키 링크
 
 0단계 4번 목록에 이미 있는 이름(또는 aliases)과 일치하는 회사·모델·도구·인물만 본문 첫 등장 시 `[[ ]]` 로 감싼다(aliases로 일치하면 `[[페이지이름|본문 표기]]`). Anthropic의 Claude는 `[[Claude (AI)|Claude]]`. 없는 키워드에는 링크를 걸지 않고, 위키 페이지도 만들지 않는다.
 
-## 6. 파일 형식
+## 5. 파일 형식
 
 경로: `devday/Devday_YYYY_MM_DD.md` (until의 KST 날짜). 같은 이름이 이미 있으면 `Devday_YYYY_MM_DD_2.md`, `_3` … 으로 한다. 기존 파일은 절대 덮어쓰지 않는다.
 
@@ -70,7 +61,6 @@ date: YYYY-MM-DD
 tags: [AI, devday]
 range_start: YYYY-MM-DDTHH:MM+09:00
 range_end: YYYY-MM-DDTHH:MM+09:00
-x_posts: N
 ---
 
 # Dev_Day — YYYY년 M월 D일
@@ -93,9 +83,9 @@ x_posts: N
 ...
 ```
 
-`range_start` = since, `range_end` = until. 다음 실행이 `range_end` 를 구간 시작으로 쓰므로 반드시 정확히 적는다. `x_posts` 는 노트에 실제로 반영한 X 게시물 수다.
+`range_start` = since, `range_end` = until. 다음 실행이 `range_end` 를 구간 시작으로 쓰므로 반드시 정확히 적는다.
 
-## 7. 저장
+## 6. 저장
 
 - 커밋과 push:
   1. `git add devday/`
@@ -105,8 +95,8 @@ x_posts: N
 - **저장소 소유자가 main 브랜치 직접 push를 승인했다.** 새 브랜치를 만들지 않고, force push는 하지 않는다.
 - push가 실패하면 3~4단계를 한 번 더 시도한다. 그래도 실패하면 오류 메시지를 마지막 보고에 남긴다.
 
-## 8. 검증과 마무리
+## 7. 검증과 마무리
 
-`git fetch origin` 후 `git log origin/main -1 --stat` 으로 오늘 파일이 원격 main에 올라갔는지, `git status` 가 깨끗한지(`_raw/` 제외) 확인한다.
+`git fetch origin` 후 `git log origin/main -1 --stat` 으로 오늘 파일이 원격 main에 올라갔는지, `git status` 가 깨끗한지 확인한다.
 
-알림이나 이메일은 보내지 않는다. 수록 소식 수, 구간, X 게시물 수와 `cost_usd`(또는 X 수집 오류 메시지), push 결과(커밋 해시 또는 오류)를 한 문장으로만 남기고 끝낸다.
+알림이나 이메일은 보내지 않는다. 수록 소식 수, 구간, push 결과(커밋 해시 또는 오류)를 한 문장으로만 남기고 끝낸다.
