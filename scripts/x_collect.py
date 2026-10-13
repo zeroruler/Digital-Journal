@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -65,6 +66,42 @@ def build_queries(since_iso: str, until_iso: str, n: int) -> list[dict]:
     ]
 
 
+def _request_once(api_key, body: dict) -> dict:
+    """스트리밍으로 받는다. 에이전트 검색이 몇 분 걸리는 동안 이벤트가 계속 흘러야
+    중간 프록시가 유휴 연결로 보고 끊지(502) 않는다."""
+    req = urllib.request.Request(
+        API_URL,
+        data=json.dumps(dict(body, stream=True)).encode(),
+        headers={"Content-Type": "application/json", "Accept": "text/event-stream",
+                 **({"Authorization": f"Bearer {api_key}"} if api_key else {})},
+        method="POST",
+    )
+    final = None
+    with urllib.request.urlopen(req, timeout=600) as resp:
+        ctype = resp.headers.get("Content-Type", "")
+        if "text/event-stream" not in ctype:  # 서버가 스트리밍을 무시하고 JSON을 준 경우
+            return json.loads(resp.read())
+        for raw in resp:
+            line = raw.decode("utf-8", errors="replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if not data or data == "[DONE]":
+                continue
+            try:
+                ev = json.loads(data)
+            except json.JSONDecodeError:
+                continue
+            t = ev.get("type", "")
+            if t in ("response.completed", "response.incomplete"):
+                final = ev.get("response") or final
+            elif t in ("response.failed", "error"):
+                raise RuntimeError(f"stream {t}: {json.dumps(ev, ensure_ascii=False)[:500]}")
+    if final is None:
+        raise RuntimeError("stream ended without response.completed")
+    return final
+
+
 def call_xai(api_key, prompt: str, tool: dict) -> dict:
     body = {
         "model": MODEL,
@@ -72,15 +109,22 @@ def call_xai(api_key, prompt: str, tool: dict) -> dict:
         "tools": [tool],
         "max_turns": 3,  # 검색 라운드 제한 = 비용 상한
     }
-    req = urllib.request.Request(
-        API_URL,
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json",
-                 **({"Authorization": f"Bearer {api_key}"} if api_key else {})},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        return json.loads(resp.read())
+    last = None
+    for attempt in range(2):  # 502/504·연결 끊김은 한 번 재시도
+        t0 = time.monotonic()
+        try:
+            return _request_once(api_key, body)
+        except urllib.error.HTTPError as e:
+            if e.code not in (502, 503, 504):
+                raise
+            last = e
+        except (urllib.error.URLError, ConnectionError, TimeoutError, RuntimeError) as e:
+            if "stream response.failed" in str(e):
+                raise
+            last = e
+        print(f"attempt {attempt + 1} failed after {time.monotonic() - t0:.0f}s: {last}", file=sys.stderr)
+        time.sleep(5)
+    raise last
 
 
 def extract(resp: dict) -> tuple[str, list[str]]:
@@ -144,6 +188,7 @@ def main() -> int:
         for q in build_queries(since_kst, until_kst, n):
             tool = dict(q["tool"], from_date=from_date, to_date=to_date)
             entry = {"name": q["name"]}
+            t0 = time.monotonic()
             try:
                 resp = call_xai(api_key, q["prompt"], tool)
                 text, citations = extract(resp)
@@ -161,6 +206,7 @@ def main() -> int:
                 entry["error"] = f"HTTP {e.code}: {e.read().decode(errors='replace')[:500]}"
             except Exception as e:
                 entry["error"] = f"{type(e).__name__}: {e}"
+            entry["elapsed_s"] = round(time.monotonic() - t0)
             result["queries"].append(entry)
         result["cost_usd"] = round(ticks / 1e10, 4)  # 1 USD = 10^10 ticks
 
