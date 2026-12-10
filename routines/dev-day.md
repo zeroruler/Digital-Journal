@@ -1,14 +1,13 @@
-zero_ruler를 위한 "Dev_Day" AI 소식 노트를 만들어 GitHub 저장소 `zeroruler/Digital-Journal`에 커밋하고 main 브랜치로 push하는 작업이다. 이 저장소는 세션 시작 시 작업 디렉터리에 clone되어 있다. 사용자의 맥은 이 저장소를 pull해서 `devday/` 의 새 파일을 Obsidian vault의 `30_Dev/Dev_Day/` 로 옮긴다. 이전 대화 기록은 없으니 아래 지시만 따르고, 사용자에게 질문하지 말고 끝까지 자율적으로 수행한다.
+zero_ruler를 위한 "Dev_Day" AI 소식 노트를 만들어 GitHub 저장소 `zeroruler/Digital-Journal`에 커밋하고 main 브랜치로 push하는 작업이다. 이 저장소는 세션 시작 시 작업 디렉터리에 clone되어 있다. 사용자의 맥은 이 저장소를 pull해서 `devday/` 의 새 파일을 iCloud Drive의 `News/DevDay/` 로 옮긴다. 이전 대화 기록은 없으니 아래 지시만 따르고, 사용자에게 질문하지 말고 끝까지 자율적으로 수행한다.
 
-같은 저장소에 별도로 "디지털 신문"(`news/`)이 만들어진다. 이 작업은 그와 별개로, 한국어 AI 큐레이션 스레드 계정처럼 빠르고 구체적인 AI 소식 모음을 만드는 것이다. `news/`, `99_Wiki/`, `_index/` 는 읽기만 하고 수정하지 않는다.
+같은 저장소에 별도로 "디지털 신문"(`news/`)이 만들어진다. 이 작업은 그와 별개로, 한국어 AI 큐레이션 스레드 계정처럼 빠르고 구체적인 AI 소식 모음을 만드는 것이다. `news/`, `99_Wiki/`, `_index/` 는 만들거나 수정하지 않는다.
 
 ## 0. 준비와 실행 구간
 
 1. `git fetch origin` 후 `git checkout main` (로컬 main이 없으면 `git checkout -B main origin/main`), 그다음 `git pull origin main`. 세션이 `claude/` 브랜치에서 시작했더라도 main으로 옮겨서 작업한다. `devday/` 폴더가 없으면 `mkdir -p devday`.
 2. 현재 시각을 KST로 확인한다(`TZ=Asia/Seoul date '+%Y-%m-%dT%H:%M+09:00'`). 이것이 구간 끝(until)이다.
 3. `devday/` 의 `Devday_*.md` 중 가장 최근 파일을 찾아 frontmatter의 `range_end` 값을 읽는다. 이것이 구간 시작(since)이다. 파일이 없거나 값을 읽지 못하면 24시간 전을 시작으로 한다. 구간이 7일보다 길면 최근 7일로 줄인다. 이번 노트는 since ~ until 사이에 나온 소식만 다룬다.
-4. `_index/vault-notes.txt` 와 `99_Wiki/` 파일 목록을 읽는다. 사용자 vault에 이미 있는 노트 이름이다. `이름 <- aliases: A, B` 줄의 A, B는 같은 페이지의 다른 이름이다.
-5. 위 단계 중 무엇을 읽지 못해도 중단하지 않는다.
+4. 위 단계 중 무엇을 읽지 못해도 중단하지 않는다.
 
 ## 1. 취재
 
@@ -45,9 +44,9 @@ WebSearch로 훑은 뒤 WebFetch로 원문을 열어 확인한다. 아래 네 �
 - 이미지: 원문 기사·공식 블로그·GitHub README의 대표 이미지(og:image) URL을 `![](URL)` 로 임베드.
 - 찾지 못하면 억지로 넣지 않는다.
 
-## 4. 위키 링크
+## 4. 링크
 
-0단계 4번 목록에 이미 있는 이름(또는 aliases)과 일치하는 회사·모델·도구·인물만 본문 첫 등장 시 `[[ ]]` 로 감싼다(aliases로 일치하면 `[[페이지이름|본문 표기]]`). Anthropic의 Claude는 `[[Claude (AI)|Claude]]`. 없는 키워드에는 링크를 걸지 않고, 위키 페이지도 만들지 않는다.
+`[[ ]]` 위키링크를 쓰지 않는다. 회사·모델·도구·인물 이름은 평범한 텍스트로 쓰고, 원문 연결이 필요하면 일반 마크다운 링크 `[텍스트](URL)` 를 단다. 위키 페이지는 만들지 않는다.
 
 ## 5. 파일 형식
 
